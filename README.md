@@ -65,6 +65,7 @@ All responses are JSON. Protected endpoints require `Authorization: Bearer <Bett
 | `POST` | `/api/uploads/images` | Admin | Upload an image to ImgBB (`multipart/form-data`, field `image`) |
 | `GET` | `/api/appointments` | Customer | List the signed-in customer's appointments |
 | `POST` | `/api/appointments` | Customer | Request an appointment |
+| `GET` | `/api/appointments/availability?serviceId=…&appointmentDate=YYYY-MM-DD` | Customer | List open predefined time slots |
 | `GET` | `/api/appointments/:id` | Owner customer | Read own appointment |
 | `PATCH` | `/api/appointments/:id/cancel` | Owner customer | Cancel a pending appointment |
 | `GET` | `/api/appointments/admin/all` | Admin | List appointments with customer info |

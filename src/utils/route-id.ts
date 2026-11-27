@@ -5,5 +5,5 @@ export function parseObjectId(value: string | string[] | undefined, label: strin
   if (typeof value !== "string" || !mongoose.isValidObjectId(value)) {
     throw new ApiError(400, `Invalid ${label} ID.`)
   }
-  return value
+  return new mongoose.Types.ObjectId(value)
 }

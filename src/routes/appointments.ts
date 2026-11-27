@@ -1,10 +1,13 @@
 import { Router } from "express"
+import type { UpdateQuery } from "mongoose"
 import { asyncHandler } from "../middleware/async-handler.js"
 import { authenticate, requireRole } from "../middleware/authenticate.js"
 import { ApiError } from "../errors/api-error.js"
 import { Appointment } from "../models/Appointment.js"
+import type { AppointmentRecord } from "../models/Appointment.js"
 import { Service } from "../models/Service.js"
 import { appointmentStatusSchema, createAppointmentSchema } from "../schemas/appointment.js"
+import { appointmentTimeSlots } from "../models/Appointment.js"
 import { getAuthUsersCollection } from "../models/AuthUser.js"
 import { parseObjectId } from "../utils/route-id.js"
 
@@ -27,7 +30,7 @@ appointmentsRouter.post("/", requireRole("user"), asyncHandler(async (req, res) 
   const service = await Service.findOne({ _id: input.serviceId, status: "active" }).lean()
   if (!service) throw new ApiError(404, "This service is unavailable for booking.")
 
-  const activeSlotKey = `${user.id}:${input.appointmentDate}:${input.timeSlot}`
+  const activeSlotKey = `${input.appointmentDate}:${input.timeSlot}`
   try {
     const appointment = await Appointment.create({
       serviceId: service._id,
@@ -48,6 +51,18 @@ appointmentsRouter.post("/", requireRole("user"), asyncHandler(async (req, res) 
     }
     throw error
   }
+}))
+
+appointmentsRouter.get("/availability", requireRole("user"), asyncHandler(async (req, res) => {
+  const query = createAppointmentSchema.pick({ serviceId: true, appointmentDate: true }).parse(req.query)
+  const service = await Service.findOne({ _id: query.serviceId, status: "active" }).select("_id").lean()
+  if (!service) throw new ApiError(404, "This service is unavailable for booking.")
+  const booked = await Appointment.find({
+    appointmentDate: new Date(`${query.appointmentDate}T00:00:00.000Z`),
+    status: { $in: ["pending", "confirmed"] },
+  }).distinct("timeSlot")
+  const availableSlots = appointmentTimeSlots.filter((slot) => !booked.includes(slot))
+  res.json({ date: query.appointmentDate, availableSlots })
 }))
 
 appointmentsRouter.get("/:id", requireRole("user"), asyncHandler(async (req, res) => {
@@ -90,8 +105,10 @@ appointmentsRouter.get("/admin/all", ...adminOnly, asyncHandler(async (_req, res
 appointmentsRouter.patch("/admin/:id/status", ...adminOnly, asyncHandler(async (req, res) => {
   const id = parseObjectId(req.params.id, "appointment")
   const { status } = appointmentStatusSchema.parse(req.body)
-  const allowedStatuses = status === "confirmed" ? ["pending"] : ["pending", "confirmed"]
-  const update = status === "cancelled"
+  const allowedStatuses: AppointmentRecord["status"][] = status === "confirmed"
+    ? ["pending"]
+    : ["pending", "confirmed"]
+  const update: UpdateQuery<AppointmentRecord> = status === "cancelled"
     ? { $set: { status }, $unset: { activeSlotKey: 1 } }
     : { $set: { status } }
   const appointment = await Appointment.findOneAndUpdate(

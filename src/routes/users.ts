@@ -29,9 +29,9 @@ usersRouter.patch("/me", authenticate, asyncHandler(async (req, res) => {
   if (!user) throw new ApiError(401, "Authentication is required.")
   const input = profileUpdateSchema.parse(req.body)
   const userCollection = getAuthUsersCollection()
-  const result = await users.updateOne({ _id: user.id }, { $set: input })
+  const result = await userCollection.updateOne({ _id: user.id }, { $set: input })
   if (!result.matchedCount) throw new ApiError(404, "User profile not found.")
-  const profile = await users.findOne(
+  const profile = await userCollection.findOne(
     { _id: user.id },
     { projection: { _id: 1, name: 1, email: 1, image: 1, phone: 1, role: 1, banned: 1 } },
   )
@@ -44,7 +44,7 @@ usersRouter.get("/", ...adminOnly, asyncHandler(async (req, res) => {
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
   }).parse(req.query)
-  const users = getAuthUsersCollection()
+  const userCollection = getAuthUsersCollection()
   const filter: Filter<AuthUserRecord> = { role: "user" }
   if (query.q) {
     const escaped = query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -53,7 +53,7 @@ usersRouter.get("/", ...adminOnly, asyncHandler(async (req, res) => {
       { email: { $regex: escaped, $options: "i" } },
     ]
   }
-  const [users, total] = await Promise.all([
+  const [userEntries, total] = await Promise.all([
     userCollection
       .find(filter, { projection: { name: 1, email: 1, image: 1, role: 1, banned: 1, createdAt: 1 } })
       .sort({ createdAt: -1 })
@@ -63,7 +63,7 @@ usersRouter.get("/", ...adminOnly, asyncHandler(async (req, res) => {
     userCollection.countDocuments(filter),
   ])
   res.json({
-    users: users.map((entry) => ({ ...entry, id: entry._id, isBlocked: Boolean(entry.banned) })),
+    users: userEntries.map((entry) => ({ ...entry, id: entry._id, isBlocked: Boolean(entry.banned) })),
     pagination: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit) },
   })
 }))
