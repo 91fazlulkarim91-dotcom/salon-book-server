@@ -53,8 +53,8 @@ paymentsRouter.post("/checkout/:appointmentId", ...customerOnly, asyncHandler(as
         product_data: { name: appointment.serviceName },
       },
     }],
-    success_url: `${env.CLIENT_ORIGIN}/dashboard?payment=success&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${env.CLIENT_ORIGIN}/dashboard?payment=cancelled`,
+    success_url: `${env.CLIENT_URL}/dashboard?payment=success&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${env.CLIENT_URL}/dashboard?payment=cancelled`,
     metadata: {
       appointmentId: appointment._id.toString(),
       customerId: user.id,

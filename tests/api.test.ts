@@ -5,6 +5,9 @@ import { app } from "../src/app.js"
 import { profileUpdateSchema } from "../src/schemas/user.js"
 import { createAppointmentSchema } from "../src/schemas/appointment.js"
 import { serviceInputSchema } from "../src/schemas/service.js"
+import { Appointment } from "../src/models/Appointment.js"
+import { Service } from "../src/models/Service.js"
+import { Transaction } from "../src/models/Transaction.js"
 
 describe("API security and input validation", () => {
   let server: Server
@@ -30,6 +33,15 @@ describe("API security and input validation", () => {
     const response = await fetch(`${baseUrl}/api/health`)
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ status: "ok" })
+  })
+
+  it("reports database readiness separately from liveness", async () => {
+    const response = await fetch(`${baseUrl}/api/ready`)
+    expect([200, 503]).toContain(response.status)
+    const body = await response.json() as { status: string; database: string }
+    expect(["ready", "not_ready"]).toContain(body.status)
+    expect(["connected", "disconnected"]).toContain(body.database)
+    expect(body.status === "ready").toBe(body.database === "connected")
   })
 
   it("rejects protected API calls without a Better Auth bearer token", async () => {
@@ -67,5 +79,22 @@ describe("API security and input validation", () => {
       appointmentDate: "2000-01-01",
       timeSlot: "09:00",
     }).success).toBe(false)
+  })
+
+  it("maps platform data to the required MongoDB collection names", () => {
+    expect(Service.collection.name).toBe("services")
+    expect(Appointment.collection.name).toBe("appointments")
+    expect(Transaction.collection.name).toBe("transactions")
+  })
+
+  it("declares database constraints for slot exclusivity and payment idempotency", () => {
+    const appointmentIndexes = Appointment.schema.indexes()
+    const transactionIndexes = Transaction.schema.indexes()
+    expect(appointmentIndexes.some(([fields, options]) =>
+      "activeSlotKey" in fields && options.unique === true && options.sparse === true,
+    )).toBe(true)
+    expect(transactionIndexes.some(([fields, options]) =>
+      "stripeSessionId" in fields && options.unique === true,
+    )).toBe(true)
   })
 })

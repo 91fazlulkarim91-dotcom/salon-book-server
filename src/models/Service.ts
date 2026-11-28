@@ -1,4 +1,4 @@
-import { model, models, Schema, type Model } from "mongoose"
+import mongoose, { model, Schema, type Model } from "mongoose"
 
 export const serviceStatuses = ["active", "inactive"] as const
 export type ServiceStatus = (typeof serviceStatuses)[number]
@@ -31,5 +31,5 @@ const serviceSchema = new Schema<ServiceRecord>(
 serviceSchema.index({ status: 1, category: 1, price: 1 })
 serviceSchema.index({ serviceName: "text", description: "text" })
 
-export const Service = (models.Service as Model<ServiceRecord> | undefined)
-  ?? model<ServiceRecord>("Service", serviceSchema)
+export const Service = (mongoose.models.Service as Model<ServiceRecord> | undefined)
+  ?? model<ServiceRecord>("Service", serviceSchema, "services")

@@ -1,4 +1,4 @@
-import { model, models, Schema, Types, type Model } from "mongoose"
+import mongoose, { model, Schema, Types, type Model } from "mongoose"
 
 export const appointmentStatuses = ["pending", "confirmed", "cancelled"] as const
 export const paymentStatuses = ["unpaid", "paid"] as const
@@ -54,6 +54,6 @@ appointmentSchema.index(
   { unique: true, sparse: true },
 )
 
-export const Appointment = (models.Appointment as Model<AppointmentRecord> | undefined)
-  ?? model<AppointmentRecord>("Appointment", appointmentSchema)
+export const Appointment = (mongoose.models.Appointment as Model<AppointmentRecord> | undefined)
+  ?? model<AppointmentRecord>("Appointment", appointmentSchema, "appointments")
 export type AppointmentId = Types.ObjectId

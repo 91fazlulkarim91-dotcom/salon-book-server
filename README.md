@@ -15,10 +15,20 @@ Express and TypeScript API for the SalonBook appointment platform. It uses the s
 ```bash
 npm install
 Copy-Item .env.example .env
+# Set MONGODB_URI in .env before starting the API
 npm run dev
 ```
 
-By default, the API listens on `http://localhost:4000`. The health check is `GET /api/health`.
+By default, the API listens on `http://localhost:5000`. The health check is `GET /api/health`.
+The readiness endpoint `GET /api/ready` returns HTTP 503 until MongoDB is connected.
+
+On startup, the API creates the declared indexes for the `services`, `appointments`, and `transactions` collections. Seed six sample active services into an empty database with:
+
+```bash
+npm run db:seed:services
+```
+
+The seed is safe to rerun: existing matching services are left unchanged. To create/check the indexes separately, run `npm run db:indexes`.
 
 ## Environment variables
 
@@ -27,17 +37,19 @@ Set these in `.env` locally and in the server deployment environment. Never comm
 | Variable | Purpose |
 | --- | --- |
 | `NODE_ENV` | Runtime environment |
-| `PORT` | HTTP port (default `4000`) |
-| `CLIENT_ORIGIN` | Exact client origin allowed by CORS |
-| `BETTER_AUTH_URL` | Origin of the Next.js app hosting Better Auth and its `/api/auth/jwks` endpoint |
-| `MONGODB_URI` | MongoDB connection string shared with Better Auth |
-| `MONGODB_DB_NAME` | Database name (default `salonbookdb`) |
+| `PORT` | HTTP port (default `5000`) |
+| `CLIENT_URL` | Exact client origin allowed by CORS and used for Stripe return URLs |
+| `SERVER_URL` | Public base URL of this Express API |
+| `BETTER_AUTH_URL` | Next.js app origin hosting Better Auth and its `/api/auth/jwks` endpoint (local default `http://localhost:3000`, not the Express port) |
+| `MONGODB_URI` | **Required.** MongoDB connection string shared with Better Auth; no local default is used |
+| `MONGODB_DB` | Database name shared with the Next.js Better Auth app (default `salonbook`) |
 | `STRIPE_SECRET_KEY` | Stripe secret API key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
 | `IMGBB_API_KEY` | ImgBB image upload API key |
 | `BOOTSTRAP_ADMIN_EMAIL` | Existing user email used only by the admin seed command |
 
-Configure Better Auth in the client with the same `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, and `MONGODB_URI`. The server does not need the Better Auth secret; it verifies JWTs using the public JWKS endpoint.
+Configure Better Auth in the Next.js app with the same `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `MONGODB_URI`, and `MONGODB_DB`. `BETTER_AUTH_URL` must be the Next.js origin because that app serves `/api/auth/jwks`; the Express API does not host Better Auth. The Express server does not need `BETTER_AUTH_SECRET` or a separate `JWT_SECRET`; it verifies Better Auth JWTs with the public JWKS endpoint.
+Put `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in the client environment and `STRIPE_SECRET_KEY` plus `STRIPE_WEBHOOK_SECRET` only in the server environment. The current payment flow uses hosted Stripe Checkout, so the client-side publishable key is not required by the existing checkout implementation.
 
 ## Create the first admin
 

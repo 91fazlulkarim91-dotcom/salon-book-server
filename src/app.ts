@@ -3,6 +3,7 @@ import express from "express"
 import rateLimit from "express-rate-limit"
 import helmet from "helmet"
 import { env } from "./config/env.js"
+import { isDatabaseReady } from "./config/database.js"
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js"
 import { appointmentsRouter } from "./routes/appointments.js"
 import { paymentsRouter, stripeWebhookHandler } from "./routes/payments.js"
@@ -15,7 +16,7 @@ export const app = express()
 app.disable("x-powered-by")
 app.use(helmet())
 app.use(cors({
-  origin: env.CLIENT_ORIGIN,
+  origin: env.CLIENT_URL,
   methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Authorization", "Content-Type", "Stripe-Signature"],
 }))
@@ -28,6 +29,14 @@ app.use(rateLimit({
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" })
+})
+
+app.get("/api/ready", (_req, res) => {
+  const ready = isDatabaseReady()
+  res.status(ready ? 200 : 503).json({
+    status: ready ? "ready" : "not_ready",
+    database: ready ? "connected" : "disconnected",
+  })
 })
 
 app.post(

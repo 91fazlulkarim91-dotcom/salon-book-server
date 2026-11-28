@@ -1,4 +1,4 @@
-import { model, models, Schema, type Model } from "mongoose"
+import mongoose, { model, Schema, type Model } from "mongoose"
 
 export interface TransactionRecord {
   appointmentId: Schema.Types.ObjectId
@@ -27,5 +27,5 @@ const transactionSchema = new Schema<TransactionRecord>(
 
 transactionSchema.index({ createdAt: -1 })
 
-export const Transaction = (models.Transaction as Model<TransactionRecord> | undefined)
-  ?? model<TransactionRecord>("Transaction", transactionSchema)
+export const Transaction = (mongoose.models.Transaction as Model<TransactionRecord> | undefined)
+  ?? model<TransactionRecord>("Transaction", transactionSchema, "transactions")

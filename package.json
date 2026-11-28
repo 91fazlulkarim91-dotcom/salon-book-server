@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "test": "vitest run",
-    "seed:admin": "tsx src/scripts/seed-admin.ts"
+    "seed:admin": "tsx src/scripts/seed-admin.ts",
+    "db:indexes": "tsx src/scripts/create-indexes.ts",
+    "db:seed:services": "tsx src/scripts/seed-services.ts"
   },
   "engines": {
     "node": ">=20"
