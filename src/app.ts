@@ -1,7 +1,7 @@
 import cors from "cors"
 import express from "express"
 import { rateLimit } from "express-rate-limit"
-import { default as helmet } from "helmet"
+import * as helmet from "helmet"
 import { env } from "./config/env.js"
 import { isDatabaseReady } from "./config/database.js"
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js"
@@ -14,7 +14,7 @@ import { usersRouter } from "./routes/users.js"
 export const app = express()
 
 app.disable("x-powered-by")
-app.use(helmet())
+app.use(helmet.default())
 app.use(cors({
   origin: env.CLIENT_URL,
   methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
